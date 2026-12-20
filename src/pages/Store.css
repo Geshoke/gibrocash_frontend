@@ -511,3 +511,30 @@
 .st-combo-item:hover,
 .st-combo-item.selected { background: #ebf4ff; }
 .st-combo-empty { padding: 10px 12px; font-size: 0.82rem; color: #718096; }
+
+/* ── Several items from one transaction (Move to Store modal) ── */
+.st-move-line {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  background: #f9fbfd;
+}
+.st-move-line-header { display: flex; justify-content: space-between; align-items: center; }
+.st-move-line-header h4 { margin: 0; color: #1a365d; font-size: 0.92rem; }
+.st-chosen-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #bee3f8;
+  background: #ebf8ff;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.st-add-line { align-self: flex-start; padding: 0; }
+.st-add-line:disabled { color: #a0aec0; cursor: default; text-decoration: none; }
+.st-line-unit { margin: 0; font-size: 0.78rem; }
+.st-cost-note.over { color: #9b2c2c; background: #fff5f5; }
