@@ -507,8 +507,10 @@ const Transactions = () => {
     setEditSaving(true);
     setEditError('');
     try {
-      await transactionService.update(selectedTransaction.id, { item: item.trim(), quantity: qty, unitPrice: up, vat_charged: vat, price });
-      const updated = { ...selectedTransaction, item: item.trim(), quantity: qty, unitPrice: up, vat_charged: vat, price };
+      const res = await transactionService.update(selectedTransaction.id, { item: item.trim(), quantity: qty, unitPrice: up, vat_charged: vat, price });
+      // The server keeps the MANUAL_ prefix on manual entries, so show the name it saved
+      const savedItem = res.data?.item || item.trim();
+      const updated = { ...selectedTransaction, item: savedItem, quantity: qty, unitPrice: up, vat_charged: vat, price };
       setSelectedTransaction(updated);
       setTransactions(prev => prev.map(t => t.id === updated.id
         ? { ...t, item: updated.item, quantity: updated.quantity, unitPrice: updated.unitPrice, vat_charged: updated.vat_charged, price: updated.price }

@@ -901,6 +901,9 @@ const Imprests = () => {
                   value={addTxnForm.item}
                   onChange={e => setAddTxnForm(f => ({ ...f, item: e.target.value }))}
                 />
+                <span className="atx-field-hint">
+                  For money spent outside the system. Saved as “MANUAL_{addTxnForm.item.trim() || 'item'}” to mark it as a manual entry.
+                </span>
               </div>
               <div className="atx-field-row">
                 <div className="atx-field">

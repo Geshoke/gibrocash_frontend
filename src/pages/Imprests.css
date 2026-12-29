@@ -1426,3 +1426,6 @@
 }
 .atx-save-btn:hover:not(:disabled) { background: #2b6cb0; }
 .atx-save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.atx-field-hint { font-size: 0.75rem; color: #718096; margin-top: 2px; }
+html.dark .atx-field-hint { color: #9ca3af; }
