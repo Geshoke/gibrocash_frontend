@@ -19,6 +19,16 @@ const formatTick = (n, max) => {
   return `${+(n / 1e3).toFixed(1)}K`;
 };
 const plural = (n, word) => `${formatInt(n)} ${word}${n === 1 ? '' : 's'}`;
+// "1 Jan – 3 Jul 2026"; years shown on both ends only when they differ
+const formatSpan = (first, last) => {
+  if (!first || !last) return null;
+  const a = new Date(first);
+  const b = new Date(last);
+  const full = { day: 'numeric', month: 'short', year: 'numeric' };
+  if (a.toDateString() === b.toDateString()) return a.toLocaleDateString('en-KE', full);
+  const sameYear = a.getFullYear() === b.getFullYear();
+  return `${a.toLocaleDateString('en-KE', sameYear ? { day: 'numeric', month: 'short' } : full)} – ${b.toLocaleDateString('en-KE', full)}`;
+};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (ym, withYear = true) => {
   const [y, m] = ym.split('-');
@@ -147,7 +157,7 @@ const cellText = (col, row) => {
 
 const isNumeric = (col) => ['money', 'int', 'pct'].includes(col.type);
 
-const ReportTable = ({ columns, rows, totals, empty = 'Nothing in this period.', rowClass }) => {
+const ReportTable = ({ columns, rows, totals, empty = 'Nothing in this period.', rowClass, onRowClick, selectedKey, rowKey }) => {
   if (!rows.length) return <p className="rp-empty">{empty}</p>;
   return (
     <div className="rp-table-wrap">
@@ -159,7 +169,13 @@ const ReportTable = ({ columns, rows, totals, empty = 'Nothing in this period.',
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.id || r.project_id || r.user_id || r.month || i} className={rowClass?.(r)}>
+            <tr key={r.id || r.project_id || r.user_id || r.month || i}
+              className={[rowClass?.(r), onRowClick && 'rp-row-click', selectedKey && rowKey?.(r) === selectedKey && 'rp-row-selected'].filter(Boolean).join(' ') || undefined}
+              {...(onRowClick ? {
+                onClick: () => onRowClick(r),
+                onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick(r); } },
+                tabIndex: 0,
+              } : {})}>
               {columns.map(c => (
                 <td key={c.key} className={`${isNumeric(c) ? 'num' : ''}${c.className ? ` ${c.className(r)}` : ''}`}>
                   {cellText(c, r)}
@@ -294,10 +310,10 @@ const BarList = ({ rows, total, limit = 10, nameOf = (r) => r.name }) => {
 };
 
 // Received vs net cost per project, two bars per row from one baseline.
-const PairedBars = ({ rows, limit = 12 }) => {
+const PairedBars = ({ rows, limit = 12, onSelect }) => {
   const [hover, setHover] = useState(null);
   const visible = rows.slice(0, limit);
-  if (!visible.length) return <p className="rp-empty">No project activity in this period.</p>;
+  if (!visible.length) return <p className="rp-empty">None of these projects has money in or out yet.</p>;
   const max = Math.max(...visible.flatMap(r => [r.received, Math.max(0, r.net_cost)]), 0) || 1;
   return (
     <div className="rp-paired">
@@ -306,8 +322,9 @@ const PairedBars = ({ rows, limit = 12 }) => {
         <span><i className="rp-key s2" />Net cost</span>
       </div>
       {visible.map(r => (
-        <div className={`rp-paired-row${hover && hover !== r.project_id ? ' dim' : ''}`} key={r.project_id}
-          onMouseEnter={() => setHover(r.project_id)} onMouseLeave={() => setHover(null)}>
+        <div className={`rp-paired-row${hover && hover !== r.project_id ? ' dim' : ''}${onSelect ? ' rp-row-click' : ''}`} key={r.project_id}
+          onMouseEnter={() => setHover(r.project_id)} onMouseLeave={() => setHover(null)}
+          onClick={onSelect ? () => onSelect(r) : undefined}>
           <span className="rp-paired-name">{r.name}</span>
           <span className="rp-paired-bars">
             <span className="rp-paired-bar s1" style={{ width: `${(r.received / max) * 100}%` }} />
@@ -327,7 +344,7 @@ const PairedBars = ({ rows, limit = 12 }) => {
         </div>
       ))}
       {rows.length > limit && <p className="rp-note">Top {limit} projects shown — every project is in the table below.</p>}
-      <p className="rp-note">The figure on the right is the margin: received − net cost.</p>
+      <p className="rp-note">The figure on the right is the margin: received − net cost. Click a project for its imprests.</p>
     </div>
   );
 };
@@ -424,6 +441,12 @@ const negClass = (field) => (r) => (r[field] < 0 ? 'neg' : '');
 const PNL_COLS = [
   { key: 'name', label: 'Project', type: 'text', value: r => r.deleted ? `${r.name} (deleted)` : r.name },
   { key: 'status', label: 'Status', type: 'text', value: r => STATUS_LABELS[r.status] || r.status || '' },
+  { key: 'created_at', label: 'Created', type: 'date' },
+  {
+    key: 'activity', label: 'Transactions', type: 'text', exportLabel: 'Transactions from – to',
+    value: r => formatSpan(r.first_transaction_at, r.last_transaction_at) || 'None yet',
+    render: r => formatSpan(r.first_transaction_at, r.last_transaction_at) || <span className="rp-muted">None yet</span>,
+  },
   { key: 'received', label: 'Received', type: 'money' },
   { key: 'spent', label: 'Spent', type: 'money' },
   { key: 'to_store', label: 'Moved to store', type: 'money', exportLabel: 'Moved to store (deducted)' },
@@ -433,39 +456,232 @@ const PNL_COLS = [
   { key: 'margin_pct', label: 'Margin %', type: 'pct', className: negClass('margin_pct') },
 ];
 
+const PANEL_IMPREST_COLS = [
+  { key: 'name', label: 'Imprest', type: 'text' },
+  { key: 'assignees', label: 'Assigned to', type: 'text', value: r => r.assignees.map(a => a.name).join(', ') },
+  { key: 'allocated', label: 'Allocated', type: 'money' },
+  { key: 'spent', label: 'Spent', type: 'money' },
+  { key: 'balance', label: 'Balance', type: 'money' },
+  { key: 'transaction_count', label: 'Transactions', type: 'int' },
+  { key: 'span', label: 'Transactions from – to', type: 'text', value: r => formatSpan(r.first_transaction_at, r.last_transaction_at) || '' },
+  { key: 'missing_receipts', label: 'Without receipt', type: 'int' },
+];
+const PANEL_TXN_COLS = [
+  { key: 'created_at', label: 'Date', type: 'date' },
+  { key: 'imprest', label: 'Imprest', type: 'text' },
+  { key: 'item', label: 'Item', type: 'text' },
+  { key: 'quantity', label: 'Qty', type: 'int' },
+  { key: 'unit_price', label: 'Unit price', type: 'money' },
+  { key: 'vat_charged', label: 'VAT', type: 'money' },
+  { key: 'price', label: 'Amount', type: 'money' },
+  { key: 'recorded_by', label: 'Recorded by', type: 'text' },
+  { key: 'mpesa_code', label: 'M-Pesa code', type: 'text' },
+  { key: 'has_receipt', label: 'Receipt', type: 'text', value: r => (r.has_receipt ? 'Yes' : 'No') },
+  { key: 'manual', label: 'Manual entry', type: 'text', value: r => (r.manual ? 'Yes' : 'No') },
+];
+
+const PanelImprest = ({ imprest, defaultOpen }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  const span = formatSpan(imprest.first_transaction_at, imprest.last_transaction_at);
+  return (
+    <section className="rp-pimp">
+      <header className="rp-pimp-head">
+        <div className="rp-pimp-title">
+          <strong>{imprest.name}</strong>
+          {imprest.is_expense_account && <span className="rp-tag">Payouts account</span>}
+          {imprest.closed && <span className="rp-tag">Closed</span>}
+          <span className="rp-cell-sub">
+            {imprest.assignees.length ? imprest.assignees.map(a => a.name).join(', ') : 'No one assigned'}
+          </span>
+        </div>
+        <UsedMeter pct={imprest.used_pct} />
+      </header>
+      <div className="rp-pimp-figs">
+        <span><em>Allocated</em>{formatCurrency(imprest.allocated)}</span>
+        <span><em>Spent</em>{formatCurrency(imprest.spent)}</span>
+        <span className={imprest.balance < 0 ? 'neg' : undefined}><em>Balance</em>{formatCurrency(imprest.balance)}</span>
+      </div>
+      <p className="rp-pimp-span">
+        {span ? <>🗓 {plural(imprest.transaction_count, 'transaction')} · {span}</> : 'No transactions yet'}
+        {imprest.missing_receipts > 0 && <> · <span className="rp-flag">{imprest.missing_receipts}</span> without receipt</>}
+      </p>
+      {imprest.transaction_count > 0 && (
+        <>
+          <button type="button" className="rp-link-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+            {open ? 'Hide transactions' : `Show ${plural(imprest.transaction_count, 'transaction')}`}
+          </button>
+          {open && (
+            <div className="rp-table-wrap">
+              <table className="rp-table rp-table-compact">
+                <thead>
+                  <tr><th>Date</th><th>Item</th><th className="num">Qty</th><th className="num">Amount</th><th>Receipt</th></tr>
+                </thead>
+                <tbody>
+                  {imprest.transactions.map(t => (
+                    <tr key={t.id}>
+                      <td className="nowrap">{formatDate(t.created_at)}</td>
+                      <td>
+                        <div className="rp-cell-stack rp-cell-stack-tight">
+                          <span>{t.item}</span>
+                          <span className="rp-cell-sub">{[t.recorded_by, t.mpesa_code].filter(Boolean).join(' · ')}</span>
+                        </div>
+                      </td>
+                      <td className="num">{formatInt(t.quantity)}</td>
+                      <td className="num">{formatCurrency(t.price)}</td>
+                      <td>{t.has_receipt ? <span className="rp-muted">✓</span> : <span className="rp-flag">None</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr><td colSpan={3}>Total</td><td className="num">{formatCurrency(imprest.spent)}</td><td /></tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+};
+
+// Side panel: one project's whole life — figures, every imprest and its transactions.
+const ProjectPanel = ({ projectId, onClose }) => {
+  const [state, setState] = useState({ loading: true, error: '', data: null });
+
+  useEffect(() => {
+    // Mounted once per project (keyed by id), so the initial state is already "loading"
+    let live = true;
+    reportService.getProjectDetail(projectId)
+      .then(res => { if (live) setState({ loading: false, error: '', data: res.data }); })
+      .catch(err => {
+        console.error(err);
+        if (live) setState({ loading: false, error: err.response?.data?.message || 'Couldn’t load this project.', data: null });
+      });
+    return () => { live = false; };
+  }, [projectId]);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const d = state.data;
+  const s = d?.summary;
+  const span = s && formatSpan(s.first_transaction_at, s.last_transaction_at);
+  const imprestsWithTxns = d ? d.imprests.filter(i => i.transaction_count > 0).length : 0;
+
+  const exportPanel = () => {
+    const txns = d.imprests.flatMap(i => i.transactions.map(t => ({ ...t, imprest: i.name })));
+    downloadExcel(`gibrocash-project-${d.project.name.replace(/[^\w-]+/g, '-').toLowerCase()}-${todayEAT()}`, [
+      { name: 'Imprests', columns: PANEL_IMPREST_COLS, rows: d.imprests },
+      { name: 'Transactions', columns: PANEL_TXN_COLS, rows: txns },
+    ]);
+  };
+
+  return (
+    <div className="rp-panel-overlay" onClick={onClose}>
+      <aside className="rp-panel" role="dialog" aria-modal="true" aria-label="Project details" onClick={e => e.stopPropagation()}>
+        <header className="rp-panel-head">
+          <div>
+            <h2>{d?.project.name || 'Project'}</h2>
+            {d && (
+              <p>
+                {STATUS_LABELS[d.project.status] || d.project.status} · created {formatDate(d.project.created_at)}
+                {d.project.deleted ? ' · deleted' : ''}
+              </p>
+            )}
+          </div>
+          <button type="button" className="rp-panel-close" onClick={onClose} aria-label="Close">×</button>
+        </header>
+
+        <div className="rp-panel-body">
+          {state.loading && (
+            <div className="loading-container"><div className="spinner"></div><p>Loading project…</p></div>
+          )}
+          {state.error && <div className="error-banner">{state.error}</div>}
+
+          {d && (
+            <>
+              <div className="rp-span-note">
+                {span ? (
+                  <>
+                    <strong>Transactions run {span}</strong>
+                    <span>{plural(s.transaction_count, 'transaction')} across {plural(imprestsWithTxns, 'imprest')}</span>
+                  </>
+                ) : <strong>No transactions on this project yet</strong>}
+              </div>
+
+              <div className="rp-panel-figs">
+                <div><em>Received</em><strong>{formatCurrency(s.received)}</strong><span>{plural(s.payment_count, 'client payment')}</span></div>
+                <div><em>Allocated to imprests</em><strong>{formatCurrency(s.allocated)}</strong></div>
+                <div><em>Spent</em><strong>{formatCurrency(s.spent)}</strong>
+                  {s.manual_count > 0 && <span>incl. {formatCurrency(s.manual_total)} in {formatInt(s.manual_count)} manual {s.manual_count === 1 ? 'entry' : 'entries'}</span>}
+                </div>
+                <div><em>Net cost</em><strong>{formatCurrency(s.net_cost)}</strong>
+                  {(s.to_store > 0 || s.from_store !== 0) && <span>− {formatCurrency(s.to_store)} to store + {formatCurrency(s.from_store)} from store</span>}
+                </div>
+                <div className={s.margin < 0 ? 'neg' : undefined}><em>Margin</em><strong>{formatCurrency(s.margin)}</strong>
+                  <span>{s.margin_pct !== null ? `${formatPct(s.margin_pct)} of received` : 'No client payments yet'}</span>
+                </div>
+              </div>
+
+              <div className="rp-panel-section-head">
+                <h3>Imprests ({d.imprests.length})</h3>
+                <button type="button" className="rp-link-btn" onClick={exportPanel}>Download Excel</button>
+              </div>
+              {d.imprests.length === 0 && <p className="rp-empty">No imprests on this project.</p>}
+              {d.imprests.map((imp, i) => (
+                <PanelImprest key={imp.id} imprest={imp} defaultOpen={d.imprests.length === 1 || (i === 0 && imp.transaction_count <= 15)} />
+              ))}
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+};
+
 const ProjectPnlReport = ({ data, csv }) => {
   const [showIdle, setShowIdle] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const closePanel = useCallback(() => setSelected(null), []);
   const rows = showIdle ? data.projects : data.projects.filter(p => p.has_activity);
   const idleCount = data.projects.length - data.projects.filter(p => p.has_activity).length;
   const t = data.totals;
   const losing = data.projects.filter(p => p.margin < 0).length;
+  const select = (r) => setSelected(r.project_id);
   return (
     <>
       <div className="rp-tiles">
-        <StatTile label="Received from clients" value={formatCurrency(t.received)} />
+        <StatTile label="Received from clients" value={formatCurrency(t.received)} sub={plural(data.projects.length, 'project')} />
         <StatTile label="Net project cost" value={formatCurrency(t.net_cost)}
           sub={`${formatCurrency(t.spent)} spent − ${formatCurrency(t.to_store)} moved to store + ${formatCurrency(t.from_store)} issued from store`} />
         <StatTile label="Margin" value={formatCurrency(t.margin)} tone={t.margin < 0 ? 'neg' : undefined}
-          sub={t.margin_pct !== null ? `${formatPct(t.margin_pct)} of received` : 'No client payments in this period'} />
+          sub={t.margin_pct !== null ? `${formatPct(t.margin_pct)} of received` : 'No client payments yet'} />
         <StatTile label="Spending not on a project" value={formatCurrency(data.unassigned.net_cost)}
-          sub={`${plural(data.unassigned.transaction_count, 'transaction')} · not in the figures above`} />
+          sub={`${plural(data.unassigned.transaction_count, 'transaction')}, all time · not in the figures above`} />
       </div>
 
       <Card title="Received vs net cost" subtitle={losing ? `${losing} project${losing === 1 ? '' : 's'} cost more than was received` : undefined}>
-        <PairedBars rows={data.projects.filter(p => p.has_activity)} />
+        <PairedBars rows={data.projects.filter(p => p.has_activity)} onSelect={select} />
       </Card>
 
       <Card title="Project profit & loss"
-        subtitle="Net cost = spent − moved to store + issued from store, the same as the store card on each project"
+        subtitle="Projects created in the period, with figures for each project’s whole life. Net cost = spent − moved to store + issued from store. Click a project to see its imprests."
         onCsv={() => csv('project-pnl', PNL_COLS, rows)}>
         {idleCount > 0 && (
           <label className="rp-check">
             <input type="checkbox" checked={showIdle} onChange={e => setShowIdle(e.target.checked)} />
-            Show {idleCount} project{idleCount === 1 ? '' : 's'} with no activity in this period
+            Show {plural(idleCount, 'project')} with no money in or out yet
           </label>
         )}
-        <ReportTable columns={PNL_COLS} rows={rows} totals={t} empty="No project activity in this period." />
+        <ReportTable columns={PNL_COLS} rows={rows} totals={t}
+          empty={data.projects.length ? 'None of these projects has money in or out yet.' : 'No projects were created in this period.'}
+          onRowClick={select} rowKey={r => r.project_id} selectedKey={selected} />
       </Card>
+
+      {selected && <ProjectPanel key={selected} projectId={selected} onClose={closePanel} />}
     </>
   );
 };
@@ -678,7 +894,10 @@ const Reports = () => {
       <div className="rp-header">
         <div>
           <h1>Reports</h1>
-          <p>{rangeLabel(range.from, range.to)}{report === 'spending' && projectName ? ` · ${projectName}` : ''}</p>
+          <p>
+            {report === 'pnl' ? `Projects created: ${rangeLabel(range.from, range.to)} · figures cover each project’s whole life` : rangeLabel(range.from, range.to)}
+            {report === 'spending' && projectName ? ` · ${projectName}` : ''}
+          </p>
         </div>
         <button type="button" className="rp-btn-primary" onClick={exportExcel} disabled={!current || loading}>
           Export to Excel
@@ -697,7 +916,7 @@ const Reports = () => {
 
         <div className="rp-filters">
           <label className="rp-field">
-            <span>Period</span>
+            <span>{report === 'pnl' ? 'Projects created' : 'Period'}</span>
             <select value={preset} onChange={e => choosePreset(e.target.value)}>
               {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
             </select>

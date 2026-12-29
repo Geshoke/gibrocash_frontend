@@ -322,6 +322,7 @@ export const supplierInvoiceService = {
 export const reportService = {
   getSpending: (params) => api.get('/reports/spending', { params }),
   getProjectPnl: (params) => api.get('/reports/project-pnl', { params }),
+  getProjectDetail: (id) => api.get(`/reports/project-pnl/${id}`),
   getImprestStatus: (params) => api.get('/reports/imprest-status', { params }),
 };
 
