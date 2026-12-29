@@ -61,6 +61,7 @@ export const AuthProvider = ({ children }) => {
       edit_store: profile?.edit_store ?? false,
       view_proposals: profile?.view_proposals ?? false,
       edit_proposal_status: profile?.edit_proposal_status ?? false,
+      view_reports: profile?.view_reports ?? false,
     };
 
     localStorage.setItem('user', JSON.stringify(userObj));
@@ -169,6 +170,10 @@ export const AuthProvider = ({ children }) => {
     return user?.edit_proposal_status === true;
   };
 
+  const canViewReports = () => {
+    return user?.view_reports === true;
+  };
+
   const value = {
     user,
     login,
@@ -196,6 +201,7 @@ export const AuthProvider = ({ children }) => {
     canEditStore,
     canViewProposals,
     canEditProposalStatus,
+    canViewReports,
     isAuthenticated: !!user,
     loading,
   };

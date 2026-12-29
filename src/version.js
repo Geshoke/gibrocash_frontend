@@ -1,2 +1,2 @@
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.10.0';
 export default APP_VERSION;

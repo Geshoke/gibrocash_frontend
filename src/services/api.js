@@ -67,6 +67,7 @@ export const userService = {
   toggleEditStore: (id, edit_store) => api.patch(`/users/${id}/edit-store`, { edit_store }),
   toggleViewProposals: (id, view_proposals) => api.patch(`/users/${id}/view-proposals`, { view_proposals }),
   toggleEditProposalStatus: (id, edit_proposal_status) => api.patch(`/users/${id}/edit-proposal-status`, { edit_proposal_status }),
+  toggleViewReports: (id, view_reports) => api.patch(`/users/${id}/view-reports`, { view_reports }),
   // Save several access switches at once: { field: boolean, ... }
   updatePermissions: (id, permissions) => api.patch(`/users/${id}/permissions`, { permissions }),
 };
@@ -315,6 +316,13 @@ export const supplierInvoiceService = {
   update: (id, data) => api.patch(`/supplier-invoices/${id}`, data),
   updateStatus: (id, status, amount_paid) => api.patch(`/supplier-invoices/${id}/status`, { status, ...(amount_paid !== undefined ? { amount_paid } : {}) }),
   delete: (id) => api.delete(`/supplier-invoices/${id}`),
+};
+
+// Reports (view_reports). params: { from?, to? } as YYYY-MM-DD; spending also takes project_id ('none' = no project)
+export const reportService = {
+  getSpending: (params) => api.get('/reports/spending', { params }),
+  getProjectPnl: (params) => api.get('/reports/project-pnl', { params }),
+  getImprestStatus: (params) => api.get('/reports/imprest-status', { params }),
 };
 
 // Invoice catalog endpoints

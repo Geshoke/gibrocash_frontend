@@ -18,6 +18,7 @@ import InvoiceForm from './pages/InvoiceForm';
 import InvoiceView from './pages/InvoiceView';
 import SupplierInvoices from './pages/SupplierInvoices';
 import Store from './pages/Store';
+import Reports from './pages/Reports';
 import './App.css';
 
 const routeElements = [
@@ -35,6 +36,7 @@ const routeElements = [
   { path: '/invoices/:id', element: <ProtectedRoute require="invoice"><InvoiceView /></ProtectedRoute> },
   { path: '/supplier-invoices', element: <ProtectedRoute><SupplierInvoices /></ProtectedRoute> },
   { path: '/store', element: <ProtectedRoute require="store"><Store /></ProtectedRoute> },
+  { path: '/reports', element: <ProtectedRoute require="reports"><Reports /></ProtectedRoute> },
 ];
 
 const TabsHost = () => {

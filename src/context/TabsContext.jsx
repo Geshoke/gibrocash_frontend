@@ -22,6 +22,7 @@ export const NAV_ITEMS = [
   { path: '/supplier-invoices', label: 'Supplier Invoices', icon: '📑' },
   { path: '/store', label: 'Store', icon: '📦', requires: 'store' },
   { path: '/payouts', label: 'Payouts', icon: '💸', requires: 'payout' },
+  { path: '/reports', label: 'Reports', icon: '📈', requires: 'reports' },
   { path: '/users', label: 'Users', icon: '👥', requires: 'admin' },
   { path: '/settings', label: 'Settings', icon: '⚙️' },
 ];

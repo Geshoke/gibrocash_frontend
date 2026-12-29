@@ -12,6 +12,7 @@ const PERMISSION_CHECKS = {
   admin: (auth) => auth.isSuperAdmin(),
   store: (auth) => auth.canViewStore(),
   proposals: (auth) => auth.canViewProposals(),
+  reports: (auth) => auth.canViewReports(),
 };
 
 const TabBar = () => {

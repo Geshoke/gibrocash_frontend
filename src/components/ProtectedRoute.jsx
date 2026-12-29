@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const ProtectedRoute = ({ children, require }) => {
-  const { isAuthenticated, loading, isSuperAdmin, canPayout, canCreateInvoices, canViewStore, canViewProposals } = useAuth();
+  const { isAuthenticated, loading, isSuperAdmin, canPayout, canCreateInvoices, canViewStore, canViewProposals, canViewReports } = useAuth();
 
   if (loading) {
     return (
@@ -38,6 +38,10 @@ const ProtectedRoute = ({ children, require }) => {
   }
 
   if (require === 'proposals' && !canViewProposals()) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (require === 'reports' && !canViewReports()) {
     return <Navigate to="/dashboard" replace />;
   }
 

@@ -82,6 +82,12 @@ const PERMISSION_GROUPS = [
       { field: 'edit_proposal_status', label: 'Edit status', save: userService.toggleEditProposalStatus },
     ],
   },
+  {
+    label: 'Reports',
+    perms: [
+      { field: 'view_reports', label: 'View', save: userService.toggleViewReports },
+    ],
+  },
 ];
 
 const labelFor = (field) => {
