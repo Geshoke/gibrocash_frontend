@@ -480,3 +480,161 @@ html.dark .reports-page { --rp-selected: #1a2f4a; --rp-panel-shadow: rgba(0, 0, 
 .rp-pimp-span { font-size: 0.8rem; color: var(--rp-ink-2); margin: 2px 0 6px; }
 .rp-pimp .rp-link-btn { padding-left: 0; }
 .rp-pimp .rp-table-wrap { margin-top: 6px; }
+
+/* ── Transactions report ───────────────────────────────────── */
+.reports-page { --rp-large-bg: #fff7e6; --rp-large-edge: #dd6b20; }
+html.dark .reports-page { --rp-large-bg: #33270f; --rp-large-edge: #ed8936; }
+
+.rp-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.rp-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.rp-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 12px;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  background: var(--rp-surface);
+  color: var(--rp-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.rp-day:hover { background: var(--rp-row-hover); }
+.rp-day:focus-visible { outline: 2px solid var(--rp-series-1); outline-offset: 2px; }
+.rp-day.active { border-color: var(--rp-series-1); background: var(--rp-selected); box-shadow: inset 0 0 0 1px var(--rp-series-1); }
+.rp-day-name { font-size: 0.85rem; font-weight: 600; }
+.rp-day strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+.rp-tile.large { background: var(--rp-large-bg); border-color: var(--rp-warn-border); }
+.rp-table tr.rp-row-large td { background: var(--rp-large-bg); }
+.rp-table tr.rp-row-large td:first-child { box-shadow: inset 3px 0 0 var(--rp-large-edge); }
+.rp-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.rp-large-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--rp-warn-border);
+  background: var(--rp-warn-border);
+  color: #1a202c;
+}
+.rp-large-badge.part { background: transparent; color: var(--rp-warn-ink); }
+html.dark .rp-large-badge:not(.part) { color: #fff; }
+
+@media (max-width: 1100px) {
+  .rp-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .rp-days { display: flex; overflow-x: auto; padding-bottom: 4px; }
+  .rp-day { flex: 0 0 140px; }
+  .rp-segmented { overflow-x: auto; }
+  .rp-tile-value { font-size: 1.05rem; }
+}
+
+.rp-tick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.rp-tick input, .rp-tick-box { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: #1a365d; }
+html.dark .rp-tick input, html.dark .rp-tick-box { accent-color: #63b3ed; }
+.rp-changed { font-size: 0.72rem; font-weight: 600; color: var(--rp-neg); }
+
+/* Grouping small transactions */
+/* On its own row at the left, above the filters */
+.rp-action-btn {
+  display: flex;
+  margin-bottom: 14px;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #0f766e;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rp-action-btn:hover:not(:disabled) { background: #115e59; }
+.rp-action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.rp-group-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  border-radius: 8px;
+  border: 1px solid #0f766e;
+  background: var(--rp-selected);
+  box-shadow: 0 -4px 16px var(--rp-panel-shadow);
+  /* Below the table, but kept in view while picking from a long list */
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+}
+.rp-group-count { font-size: 0.85rem; flex: 1 1 200px; }
+.rp-group-actions { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.rp-group-actions .rp-link-btn { padding-left: 0; }
+.rp-table tr.rp-row-member td { background: var(--rp-row-hover); font-size: 0.8rem; }
+.rp-table tr.rp-row-member td:nth-child(3) { padding-left: 26px; }
+
+/* Exported to QuickBooks */
+.rp-exported {
+  margin-left: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #c6f6d5;
+  color: #22543d;
+  vertical-align: middle;
+}
+html.dark .rp-exported { background: #1c4532; color: #9ae6b4; }
+.rp-export-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border-left: 4px solid #38a169;
+  background: var(--rp-surface);
+  font-size: 0.88rem;
+}
+.rp-export-note span { flex: 1 1 260px; }
+
+/* Title, downloads and their messages stay in view while the page scrolls */
+.rp-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: -24px -24px 16px;
+  padding: 16px 24px 12px;
+  background: var(--rp-page);
+  border-bottom: 1px solid var(--rp-border);
+}
+.rp-sticky .rp-header { margin-bottom: 0; }
+.rp-sticky .error-banner, .rp-sticky .rp-export-note { margin: 10px 0 0; }
+@media (max-width: 900px) {
+  .rp-sticky { margin: -16px -16px 12px; padding: 10px 16px; }
+  .rp-sticky .rp-header { gap: 8px; }
+  .rp-sticky .rp-header h1 { font-size: 1.2rem; margin: 0; }
+  .rp-sticky .rp-btn-primary { padding: 8px 10px; font-size: 0.78rem; }
+}
+/* Under the app's own sticky top bar, which already names the page */
+@media (max-width: 768px) {
+  .rp-sticky { top: var(--rp-topbar); }
+  .rp-sticky .rp-header h1 { display: none; }
+}
+.reports-page { --rp-page: #f7fafc; --rp-topbar: 53px; }
+html.dark .reports-page { --rp-page: #111827; }

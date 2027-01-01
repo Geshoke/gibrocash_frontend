@@ -68,6 +68,7 @@ export const userService = {
   toggleViewProposals: (id, view_proposals) => api.patch(`/users/${id}/view-proposals`, { view_proposals }),
   toggleEditProposalStatus: (id, edit_proposal_status) => api.patch(`/users/${id}/edit-proposal-status`, { edit_proposal_status }),
   toggleViewReports: (id, view_reports) => api.patch(`/users/${id}/view-reports`, { view_reports }),
+  toggleDirectorTransactions: (id, director_transactions) => api.patch(`/users/${id}/director-transactions`, { director_transactions }),
   // Save several access switches at once: { field: boolean, ... }
   updatePermissions: (id, permissions) => api.patch(`/users/${id}/permissions`, { permissions }),
 };
@@ -318,8 +319,13 @@ export const supplierInvoiceService = {
   delete: (id) => api.delete(`/supplier-invoices/${id}`),
 };
 
-// Reports (view_reports). params: { from?, to? } as YYYY-MM-DD; spending also takes project_id ('none' = no project)
+// Reports (view_reports; the transactions ones need director_transactions). params: { from?, to? } as YYYY-MM-DD; transactions and spending also take project_id ('none' = no project)
 export const reportService = {
+  getTransactions: (params) => api.get('/reports/transactions', { params }),
+  markExported: (ids, total) => api.post('/reports/transactions/exported', { ids, total }),
+  createGroup: (title, ids) => api.post('/reports/transactions/groups', { title, ids }),
+  deleteGroup: (id) => api.delete(`/reports/transactions/groups/${id}`),
+  setQuickbooks: (ids, in_quickbooks) => api.post('/reports/transactions/quickbooks', { ids, in_quickbooks }),
   getSpending: (params) => api.get('/reports/spending', { params }),
   getProjectPnl: (params) => api.get('/reports/project-pnl', { params }),
   getProjectDetail: (id) => api.get(`/reports/project-pnl/${id}`),

@@ -85,7 +85,8 @@ const PERMISSION_GROUPS = [
   {
     label: 'Reports',
     perms: [
-      { field: 'view_reports', label: 'View', save: userService.toggleViewReports },
+      { field: 'view_reports', label: 'View', save: userService.toggleViewReports, impliedBy: 'director_transactions' },
+      { field: 'director_transactions', label: 'Director Transactions', save: userService.toggleDirectorTransactions },
     ],
   },
 ];
